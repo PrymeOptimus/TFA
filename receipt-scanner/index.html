@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Receipt Scanner</title>
+  <meta name="theme-color" content="#0f4c5c">
+  <meta name="description" content="Scan receipts on your phone and export them to spreadsheets, QuickBooks, Xero or Wave.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Receipts">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="title">Receipts</h1>
+    <button id="btn-back" class="icon-btn" hidden aria-label="Back">‹ Back</button>
+    <button id="btn-install" class="pill" hidden>Install app</button>
+  </header>
+
+  <div id="ios-hint" class="hint" hidden>
+    Install on iPhone: tap <b>Share</b> (square with up arrow), then <b>Add to Home Screen</b>.
+    <button class="link" data-dismiss="ios-hint">Dismiss</button>
+  </div>
+
+  <main>
+    <!-- RECEIPTS LIST -->
+    <section id="view-list" class="view">
+      <div class="summary" id="summary"></div>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search merchant, notes, amount…" autocomplete="off">
+        <div class="row">
+          <select id="f-entity" aria-label="Business"><option value="">All businesses</option></select>
+          <select id="f-status" aria-label="Status">
+            <option value="">All statuses</option>
+            <option value="review">Needs review</option>
+            <option value="ready">Ready</option>
+            <option value="exported">Exported</option>
+          </select>
+        </div>
+      </div>
+      <div id="list"></div>
+      <div id="empty" class="empty" hidden>
+        <p class="big">No receipts yet</p>
+        <p>Tap <b>Scan</b> to photograph a receipt, or <button class="link" id="empty-upload">upload photos</button> you already took.</p>
+      </div>
+    </section>
+
+    <!-- EDIT / REVIEW -->
+    <section id="view-edit" class="view" hidden>
+      <div class="img-wrap">
+        <img id="e-img" alt="Receipt photo">
+        <div id="ocr-status" class="ocr-status" hidden><div class="bar"><span id="ocr-bar"></span></div><span id="ocr-text">Reading receipt…</span></div>
+      </div>
+      <div class="img-actions">
+        <button class="pill ghost" id="btn-rotate">↻ Rotate &amp; re-read</button>
+        <button class="pill ghost" id="btn-reread">Re-read text</button>
+      </div>
+      <div id="dup-warning" class="warn" hidden></div>
+      <form id="edit-form" autocomplete="off">
+        <label>Merchant<input name="merchant" required></label>
+        <div class="row">
+          <label>Date<input name="date" type="date" required></label>
+          <label>Total ($)<input name="total" type="number" step="0.01" inputmode="decimal" required></label>
+        </div>
+        <div class="row">
+          <label>Tax<input name="tax" type="number" step="0.01" inputmode="decimal"></label>
+          <label>Tip<input name="tip" type="number" step="0.01" inputmode="decimal"></label>
+        </div>
+        <label>Category<select name="category"></select></label>
+        <label>Business / Entity<select name="entity"></select></label>
+        <label>Payment method<input name="payment" placeholder="e.g. Visa ••1234" list="payments"></label>
+        <datalist id="payments"><option>Visa</option><option>Mastercard</option><option>Amex</option><option>Debit</option><option>Cash</option><option>Check</option><option>Apple Pay</option></datalist>
+        <label>Notes / Purpose<textarea name="notes" rows="2" placeholder="Who, what, why (helps at tax time)"></textarea></label>
+        <label>Status<select name="status">
+          <option value="review">Needs review</option>
+          <option value="ready">Ready</option>
+          <option value="exported">Exported</option>
+        </select></label>
+
+        <div class="copy-row">
+          <span>Copy for manual entry:</span>
+          <button type="button" class="chip" data-copy="date">Date</button>
+          <button type="button" class="chip" data-copy="merchant">Merchant</button>
+          <button type="button" class="chip" data-copy="total">Amount</button>
+          <button type="button" class="chip" data-copy="category">Category</button>
+          <button type="button" class="chip" data-copy="row">Whole row</button>
+        </div>
+
+        <details class="raw"><summary>Scanned text</summary><pre id="e-raw"></pre></details>
+
+        <div class="form-actions">
+          <button type="button" class="btn danger ghost" id="btn-delete">Delete</button>
+          <button type="button" class="btn ghost" id="btn-save-next">Save &amp; scan next</button>
+          <button type="submit" class="btn primary">Save</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- EXPORT -->
+    <section id="view-export" class="view" hidden>
+      <div class="card">
+        <h2>1. Pick receipts</h2>
+        <label>Date range<select id="x-range">
+          <option value="this-month">This month</option>
+          <option value="last-month">Last month</option>
+          <option value="this-quarter">This quarter</option>
+          <option value="last-quarter">Last quarter</option>
+          <option value="ytd">Year to date</option>
+          <option value="last-year">Last year</option>
+          <option value="all" selected>All time</option>
+          <option value="custom">Custom…</option>
+        </select></label>
+        <div class="row" id="x-custom" hidden>
+          <label>From<input type="date" id="x-from"></label>
+          <label>To<input type="date" id="x-to"></label>
+        </div>
+        <div class="row">
+          <label>Business<select id="x-entity"><option value="">All businesses</option></select></label>
+          <label>Include<select id="x-status">
+            <option value="not-exported">Not yet exported</option>
+            <option value="ready">Ready only</option>
+            <option value="">Everything</option>
+          </select></label>
+        </div>
+        <p id="x-preview" class="preview"></p>
+      </div>
+      <div class="card">
+        <h2>2. Export to</h2>
+        <div class="export-grid">
+          <button class="btn tile" data-export="sheet"><b>Spreadsheet</b><small>Excel / Google Sheets CSV, every field</small></button>
+          <button class="btn tile" data-export="zip"><b>Receipts ZIP</b><small>Photos + spreadsheet, for your accountant</small></button>
+          <button class="btn tile" data-export="qbo"><b>QuickBooks / Wave</b><small>Bank upload CSV (Date, Description, Amount)</small></button>
+          <button class="btn tile" data-export="xero"><b>Xero</b><small>Bank statement import CSV</small></button>
+        </div>
+        <label class="check"><input type="checkbox" id="x-mark" checked> Mark exported receipts as "Exported"</label>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="muted">Receipts are stored only on this device. Back up regularly: it keeps a copy safe and moves your data to a new phone.</p>
+        <div class="row">
+          <button class="btn ghost" id="btn-backup">Download backup</button>
+          <button class="btn ghost" id="btn-restore">Restore backup</button>
+        </div>
+        <p class="muted" id="last-backup"></p>
+        <input type="file" id="restore-file" accept="application/json,.json" hidden>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view" hidden>
+      <div class="card">
+        <h2>Businesses / entities</h2>
+        <p class="muted">One per line. Each receipt is tagged to one, so you can export per business.</p>
+        <textarea id="s-entities" rows="6"></textarea>
+        <label>Default for new receipts<select id="s-default-entity"></select></label>
+      </div>
+      <div class="card">
+        <h2>Categories</h2>
+        <p class="muted">One per line. Match these to your chart of accounts to make importing cleaner.</p>
+        <textarea id="s-categories" rows="10"></textarea>
+      </div>
+      <div class="card">
+        <h2>Learned merchants</h2>
+        <p class="muted">When you save a receipt, the app remembers that merchant's category and business and fills them in next time.</p>
+        <p id="s-rules-count"></p>
+        <button class="btn ghost" id="btn-clear-rules">Forget learned merchants</button>
+      </div>
+      <button class="btn primary block" id="btn-save-settings">Save settings</button>
+      <p class="muted center" id="storage-info"></p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="list" class="active"><span>☰</span>Receipts</button>
+    <button id="btn-scan" class="scan" aria-label="Scan receipt"><span>📷</span>Scan</button>
+    <button data-tab="export"><span>⇪</span>Export</button>
+    <button data-tab="settings"><span>⚙</span>Settings</button>
+  </nav>
+
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="lib" accept="image/*" multiple hidden>
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

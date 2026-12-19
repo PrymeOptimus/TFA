@@ -58,10 +58,20 @@ Set these in each page's settings. Raw HTML can't hold meta tags.
 - **Social image:** upload `../site/assets/img/og-image.png` (1200×630)
 - **Favicon:** upload the favicon (convert `../site/assets/img/favicon.svg` to a 512×512 PNG if Systeme.io requires PNG)
 
-## 6. Custom domain
-*Settings → Custom domains → Add* `agenticinnovations.io`, then add the DNS records Systeme.io shows at your registrar (Hostinger DNS zone if the domain is there). Assign the website to the domain once it verifies. SSL is issued by Systeme.io.
+## 6. Custom domain (agenticinnovations.io → Systeme.io)
+This is the live host. Follow Systeme.io's own guide for Hostinger-managed domains: https://help.systeme.io/article/4262-how-to-connect-your-hostinger-domain-to-systeme-io
 
-**Heads-up:** if the domain currently points at Hostinger hosting, moving it to Systeme.io takes the Hostinger site offline. Choose one host.
+1. **Systeme.io:** profile picture → *Settings → Custom domain → Add domain*. Enter `www.agenticinnovations.io`. Systeme.io shows **two CNAME records** that are unique to your domain. Copy them exactly.
+2. **Hostinger hPanel → Domains → agenticinnovations.io → DNS / Nameservers → DNS records:**
+   - First add the **CAA records** listed in the Systeme.io Hostinger guide. They let Systeme.io issue your SSL certificate.
+   - Add the two CNAME records from step 1.
+   - Delete the existing **A records** for `@` and `www` that point to Hostinger hosting. They conflict with Systeme.io.
+   - Follow the guide's instructions for the bare domain (`agenticinnovations.io` without www) so it reaches the site too.
+   - **Do NOT touch MX, SPF/TXT or DKIM records.** Those run your email. Deleting them breaks your inbox.
+3. Back in Systeme.io, wait for the domain to show as verified. DNS can take **24–48 hours**. Then assign the website to the domain.
+4. Stuck? Systeme.io support will connect the domain for you at no charge: https://systeme.io/free-dns-setup
+
+After the switch, the Hostinger version in `site/` is not served. Keep it as a backup, and cancel the Hostinger web hosting plan only if you don't use it for anything else (domain registration and email can stay at Hostinger).
 
 ## 7. Go-live checklist
 - [ ] Preview on desktop **and** mobile; tap the menu icon on mobile

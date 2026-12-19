@@ -1,5 +1,7 @@
 # Deploying agenticinnovations.io on Hostinger
 
+> **Status: backup only.** The live site is built on Systeme.io; see `systeme-io/README.md`. Use this guide only if you move the site back to Hostinger hosting.
+
 Everything in `site/` goes into the domain's `public_html/` folder. It is a static site with one PHP file (`contact.php`) for the contact form. It works on any Hostinger Web/Cloud hosting plan.
 
 ## 1. Before you upload (5 min)
